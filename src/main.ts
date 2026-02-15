@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { createScene, createLighting } from './setup';
 import { createEnvironment } from './environment';
 import { createTower } from './tower';
+import { createCity } from './city';
 import { createPlayer } from './player';
 import { createPlane } from './plane';
 import { createNPCs } from './npcs';
+import { createVehicles } from './vehicles';
+import { createFarm } from './farm';
 import { setupControls } from './controls';
 import { startGameLoop } from './game';
 
@@ -19,6 +22,9 @@ scene.add(T);
 // Environment
 createEnvironment(scene);
 
+// City (roads, buildings, infrastructure)
+createCity(scene);
+
 // Tower
 const { doorLeftMesh, doorRightMesh, clockGroups } = createTower(T, scene);
 
@@ -30,6 +36,12 @@ const planeGroup = createPlane(scene);
 
 // NPCs
 const npcList = createNPCs(scene);
+
+// Vehicles
+const vehicleList = createVehicles(scene);
+
+// Farm (agriculture & animals beyond the city)
+const farmData = createFarm(scene);
 
 // Lighting (needs clockGroups)
 const { beacon } = createLighting(scene, clockGroups);
@@ -46,6 +58,8 @@ startGameLoop({
   player, planeGroup,
   doorLeftMesh, doorRightMesh,
   T, clockGroups, npcList,
+  vehicleList,
+  farmData,
   beacon, doorMsgEl,
 });
 

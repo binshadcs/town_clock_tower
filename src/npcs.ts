@@ -13,6 +13,10 @@ export interface NpcData {
   doorPhase: number;
   atDoor: boolean;
   hidden: boolean;
+  ll?: THREE.Object3D;
+  rl?: THREE.Object3D;
+  la?: THREE.Object3D;
+  ra?: THREE.Object3D;
 }
 
 export function createNPCs(scene: THREE.Scene): NpcData[] {
@@ -57,6 +61,7 @@ export function createNPCs(scene: THREE.Scene): NpcData[] {
       walkRadius: walkRad || 0, walkSpeed: walkSpd || 1,
       phase: Math.random() * 6.28, goToDoor: goToDoor,
       doorPhase: 0, atDoor: false, hidden: false,
+      ll: ll, rl: rl, la: la, ra: ra,
     };
     npcList.push(data);
     return data;
@@ -82,6 +87,72 @@ export function createNPCs(scene: THREE.Scene): NpcData[] {
   // Kids
   makeNPC(6, 9, 0xFF6633, 0x3355AA, 0x331100, .3, 3, 1.4);
   makeNPC(-5, 10, 0xFFBB00, 0x3355AA, 0x000000, .8, 2.5, 1.3);
+
+  // ── City NPCs ──────────────────────────
+
+  // Supermarket shoppers
+  makeNPC(38, 20, 0x44AA88, 0x444455, 0x332211, 0, 3, .5);
+  makeNPC(45, 18, 0xCC6688, 0x333344, 0x1A0A00, .5, 2, .4);
+  makeNPC(42, 22, 0x8866CC, 0x444444, 0x221100, -.3, 0, 0);
+  makeNPC(35, 15, 0xFF9944, 0x333355, 0x000000, 1.2, 2.5, .6);
+
+  // ATM user
+  makeNPC(29, 8, 0x4488CC, 0x555555, 0x442200, 0, 0, 0);
+
+  // Market shoppers
+  makeNPC(-35, 52, 0xDD5533, 0x444444, 0x553300, 0, 4, .5);
+  makeNPC(-42, 55, 0x55AA55, 0x333355, 0x221100, Math.PI, 3, .6);
+  makeNPC(-38, 48, 0xAA44CC, 0x444444, 0x000000, .8, 2, .4);
+  makeNPC(-32, 58, 0xFFAA22, 0x555544, 0x332211, -.5, 3.5, .7);
+
+  // Dress shop customers
+  makeNPC(-38, 14, 0xDD4488, 0x333344, 0x553322, 0, 0, 0);
+  makeNPC(-42, 12, 0xCC66AA, 0x444455, 0x1A0A00, -.5, 2, .4);
+
+  // Office workers
+  makeNPC(40, -28, 0x223355, 0x222233, 0x111100, 0, 3, .7);
+  makeNPC(45, -32, 0x334466, 0x222244, 0x000000, .5, 2.5, .6);
+  makeNPC(38, -40, 0x445577, 0x333344, 0x221100, Math.PI, 4, .8);
+  makeNPC(48, -35, 0x556688, 0x444455, 0x332211, -.3, 0, 0);
+
+  // Police officers (near police station)
+  makeNPC(-36, -30, 0x2244AA, 0x222244, 0x111100, 0, 3, .5);
+  makeNPC(-44, -32, 0x2244AA, 0x222244, 0x000000, Math.PI, 4, .6);
+
+  // City garden visitors
+  makeNPC(-70, 52, 0x88CC44, 0x444444, 0x442200, 0, 4, .4);
+  makeNPC(-75, 58, 0xFFCC55, 0x333355, 0x553311, .5, 3, .5);
+  makeNPC(-68, 60, 0x55CCCC, 0x555555, 0x221100, -.5, 2, .3);
+
+  // Café customers
+  makeNPC(33, -24, 0xBB6633, 0x444444, 0x332211, 0, 0, 0);
+  makeNPC(37, -26, 0x55AA88, 0x333355, 0x1A0A00, .8, 0, 0);
+
+  // Street walkers
+  makeNPC(0, -18, 0x6655CC, 0x444455, 0x000000, 0, 8, .7);
+  makeNPC(0, 42, 0xCC8844, 0x333344, 0x553300, Math.PI, 10, .6);
+  makeNPC(22, -10, 0x448899, 0x555555, 0x221100, Math.PI / 2, 6, .8);
+  makeNPC(-22, 5, 0xAA4455, 0x444444, 0x442200, -Math.PI / 2, 7, .5);
+  makeNPC(50, 0, 0x669933, 0x333355, 0x332211, 0, 5, .6);
+  makeNPC(-50, -15, 0xDD7744, 0x444455, 0x1A0A00, .3, 6, .7);
+
+  // Hospital area
+  makeNPC(-68, -32, 0xEEEEEE, 0xEEEEEE, 0x553322, 0, 3, .4);
+  makeNPC(-74, -35, 0x22AADD, 0x444444, 0x000000, .5, 2, .5);
+
+  // Airport travelers
+  makeNPC(78, -64, 0x556677, 0x333344, 0x221100, 0, 4, .6);
+  makeNPC(82, -66, 0xCC9944, 0x444455, 0x442200, Math.PI, 3, .5);
+  makeNPC(76, -70, 0x7766CC, 0x555555, 0x553300, -.5, 5, .7);
+
+  // Residential area people
+  makeNPC(-35, 65, 0xAA6644, 0x444444, 0x332211, 0, 3, .4);
+  makeNPC(38, 65, 0x55BB77, 0x333355, 0x1A0A00, Math.PI, 2.5, .5);
+
+  // Kids playing (faster, smaller radius)
+  makeNPC(-72, -62, 0xFF5522, 0x3355AA, 0x221100, 0, 2, 1.5);
+  makeNPC(-70, -64, 0x22CCFF, 0x3355AA, 0x000000, .5, 2.5, 1.4);
+  makeNPC(70, 52, 0xFFAA00, 0x3355AA, 0x553300, .8, 3, 1.3);
 
   return npcList;
 }

@@ -2,9 +2,9 @@ import * as THREE from 'three';
 
 export function createScene() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x88BBEE, 0.002);
+  scene.fog = new THREE.FogExp2(0x88BBEE, 0.0012);
 
-  const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 600);
+  const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 800);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -26,11 +26,11 @@ export function createLighting(scene: THREE.Scene, clockGroups: THREE.Group[]) {
   sun.shadow.mapSize.width = 2048;
   sun.shadow.mapSize.height = 2048;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 160;
-  sun.shadow.camera.left = -40;
-  sun.shadow.camera.right = 40;
-  sun.shadow.camera.top = 90;
-  sun.shadow.camera.bottom = -5;
+  sun.shadow.camera.far = 250;
+  sun.shadow.camera.left = -100;
+  sun.shadow.camera.right = 100;
+  sun.shadow.camera.top = 100;
+  sun.shadow.camera.bottom = -10;
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
@@ -86,7 +86,7 @@ export function createLighting(scene: THREE.Scene, clockGroups: THREE.Group[]) {
     `,
     side: THREE.BackSide,
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(180, 32, 32), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(350, 32, 32), skyMat));
 
   // Clouds
   for (let i = 0; i < 8; i++) {
@@ -98,7 +98,7 @@ export function createLighting(scene: THREE.Scene, clockGroups: THREE.Group[]) {
       })
     );
     const a = Math.random() * 6.28;
-    cld.position.set(Math.cos(a) * 90, 50 + Math.random() * 35, Math.sin(a) * 90);
+    cld.position.set(Math.cos(a) * 160, 55 + Math.random() * 45, Math.sin(a) * 160);
     cld.lookAt(0, cld.position.y, 0);
     cld.name = 'cloud';
     scene.add(cld);

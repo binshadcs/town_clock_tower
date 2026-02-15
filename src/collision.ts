@@ -51,11 +51,11 @@ colliders.push({ x1: -9, z1: 21.4, x2: -7, z2: 22.6 });
 colliders.push({ x1: 7, z1: 21.4, x2: 9, z2: 22.6 });
 colliders.push({ x1: -1, z1: 27.4, x2: 1, z2: 28.6 });
 
-// Trees
+// Trees (matching updated environment.ts positions)
 [
-  [-20, 12], [22, 8], [-17, -14], [24, -12], [-28, -2], [28, 18],
-  [-25, 20], [25, -20], [-10, -25], [10, -25], [0, -28],
-  [-18, -22], [18, -22], [-26, 12], [26, 12], [-15, 25], [15, 25],
+  [-10, 12], [12, 8], [-12, -12], [-28, -2], [12, -12],
+  [-10, -8], [10, -8], [0, -12],
+  [-12, -8], [12, -10], [-15, 6], [-8, 35], [8, 35],
 ].forEach(p => {
   colliders.push({ x1: p[0] - .5, z1: p[1] - .5, x2: p[0] + .5, z2: p[1] + .5 });
 });
@@ -65,8 +65,8 @@ colliders.push({ x1: -1, z1: 27.4, x2: 1, z2: 28.6 });
   colliders.push({ x1: p[0] - .15, z1: p[1] - .15, x2: p[0] + .15, z2: p[1] + .15 });
 });
 
-// Plane at (35, .8, 0) — scaled 3x, fuselage ~10 long along Z, wings ~14 along X
-colliders.push({ x1: 28, z1: -7, x2: 42, z2: 7 });
+// Plane at airport runway (65, .8, -86) — scaled 3x, fuselage ~10 long along Z, wings ~14 along X
+colliders.push({ x1: 58, z1: -93, x2: 72, z2: -79 });
 
 export function checkCollision(nx: number, nz: number, doorAngle: number): boolean {
   for (let i = 0; i < colliders.length; i++) {

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { gs, WALK_SPEED, RUN_SPEED, JUMP_FORCE, GRAVITY, SUPER_JUMP } from './state';
 import { checkCollision } from './collision';
 import type { NpcData } from './npcs';
+import { updateVehicles, type VehicleData } from './vehicles';
+import { updateFarm, type FarmData } from './farm';
 
 export interface GameRefs {
   scene: THREE.Scene;
@@ -14,14 +16,55 @@ export interface GameRefs {
   T: THREE.Group;
   clockGroups: THREE.Group[];
   npcList: NpcData[];
+  vehicleList: VehicleData[];
+  farmData: FarmData;
   beacon: THREE.PointLight;
   doorMsgEl: HTMLElement;
 }
 
 let r: GameRefs;
 
+/* ── Cached references (populated once, used every frame) ── */
+const pCache: {
+  ll?: THREE.Object3D; rl?: THREE.Object3D;
+  la?: THREE.Object3D; ra?: THREE.Object3D;
+  emblem?: THREE.Mesh; hpL?: THREE.Mesh; hpR?: THREE.Mesh; muzzle?: THREE.Mesh;
+} = {};
+let clouds: THREE.Object3D[] = [];
+let waterMeshes: THREE.Mesh[] = [];
+let flagObj: THREE.Object3D | null = null;
+let clockHands: { h: THREE.Object3D; m: THREE.Object3D; s: THREE.Object3D }[] = [];
+
 export function startGameLoop(refs: GameRefs) {
   r = refs;
+
+  // Cache player limbs (avoids traverse every frame)
+  pCache.ll = r.player.getObjectByName('leftLeg') ?? undefined;
+  pCache.rl = r.player.getObjectByName('rightLeg') ?? undefined;
+  pCache.la = r.player.getObjectByName('leftArm') ?? undefined;
+  pCache.ra = r.player.getObjectByName('rightArm') ?? undefined;
+  pCache.emblem = r.player.getObjectByName('emblem') as THREE.Mesh ?? undefined;
+  pCache.hpL = r.player.getObjectByName('hpGlowL') as THREE.Mesh ?? undefined;
+  pCache.hpR = r.player.getObjectByName('hpGlowR') as THREE.Mesh ?? undefined;
+  pCache.muzzle = r.player.getObjectByName('muzzleGlow') as THREE.Mesh ?? undefined;
+
+  // Cache clouds, water, flag (avoids scene.traverse every frame)
+  r.scene.traverse((c: THREE.Object3D) => {
+    if (c.name === 'cloud') clouds.push(c);
+    if (c.name === 'water' || c.name === 'pond') waterMeshes.push(c as THREE.Mesh);
+  });
+  r.T.traverse((c: THREE.Object3D) => {
+    if (c.name === 'flag') flagObj = c;
+  });
+
+  // Cache clock hands (avoids clockGroup.traverse every frame)
+  r.clockGroups.forEach(cg => {
+    const hh = cg.getObjectByName('hourHand');
+    const mh = cg.getObjectByName('minuteHand');
+    const sh = cg.getObjectByName('secondHand');
+    if (hh && mh && sh) clockHands.push({ h: hh, m: mh, s: sh });
+  });
+
   animate();
 }
 
@@ -78,32 +121,21 @@ function updatePlayer() {
     gs.playerOnGround = true;
   }
 
-  // Animate limbs
+  // Animate limbs (cached refs — no traverse)
   const limbSpeed = isRunning ? 12 : 6;
   const limbAmp = isRunning ? .6 : .35;
-  const glowPulse = .4 + Math.sin(gs.t * 3) * .3;
-  r.player.traverse((c: THREE.Object3D) => {
-    if (c.name === 'leftLeg') c.rotation.x = moving ? Math.sin(gs.t * limbSpeed) * limbAmp : 0;
-    if (c.name === 'rightLeg') c.rotation.x = moving ? Math.sin(gs.t * limbSpeed + Math.PI) * limbAmp : 0;
-    if (c.name === 'leftArm') c.rotation.x = moving ? Math.sin(gs.t * limbSpeed + Math.PI) * limbAmp * .7 : 0;
-    if (c.name === 'rightArm') c.rotation.x = moving ? Math.sin(gs.t * limbSpeed) * limbAmp * .5 : 0;
-    if (c.name === 'emblem' && (c as THREE.Mesh).material) {
-      ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = glowPulse;
-    }
-    if (c.name === 'hpGlowL' && (c as THREE.Mesh).material) {
-      ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = .5 + Math.sin(gs.t * 2) * .4;
-    }
-    if (c.name === 'hpGlowR' && (c as THREE.Mesh).material) {
-      ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = .5 + Math.sin(gs.t * 2) * .4;
-    }
-    if (c.name === 'muzzleGlow' && (c as THREE.Mesh).material) {
-      ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = .3 + Math.sin(gs.t * 5) * .5;
-    }
-  });
+  if (pCache.ll) pCache.ll.rotation.x = moving ? Math.sin(gs.t * limbSpeed) * limbAmp : 0;
+  if (pCache.rl) pCache.rl.rotation.x = moving ? Math.sin(gs.t * limbSpeed + Math.PI) * limbAmp : 0;
+  if (pCache.la) pCache.la.rotation.x = moving ? Math.sin(gs.t * limbSpeed + Math.PI) * limbAmp * .7 : 0;
+  if (pCache.ra) pCache.ra.rotation.x = moving ? Math.sin(gs.t * limbSpeed) * limbAmp * .5 : 0;
+  if (pCache.emblem) (pCache.emblem.material as THREE.MeshStandardMaterial).emissiveIntensity = .4 + Math.sin(gs.t * 3) * .3;
+  if (pCache.hpL) (pCache.hpL.material as THREE.MeshStandardMaterial).emissiveIntensity = .5 + Math.sin(gs.t * 2) * .4;
+  if (pCache.hpR) (pCache.hpR.material as THREE.MeshStandardMaterial).emissiveIntensity = .5 + Math.sin(gs.t * 2) * .4;
+  if (pCache.muzzle) (pCache.muzzle.material as THREE.MeshStandardMaterial).emissiveIntensity = .3 + Math.sin(gs.t * 5) * .5;
 
-  // Clamp to world bounds
-  r.player.position.x = Math.max(-45, Math.min(45, r.player.position.x));
-  r.player.position.z = Math.max(-45, Math.min(45, r.player.position.z));
+  // Clamp to city bounds
+  r.player.position.x = Math.max(-180, Math.min(180, r.player.position.x));
+  r.player.position.z = Math.max(-180, Math.min(180, r.player.position.z));
 
   // Check near door or plane
   const doorDist = Math.sqrt(
@@ -237,8 +269,8 @@ function updatePlane() {
     gs.planePitchAngle = Math.max(gs.planePitchAngle, 0);
   }
   if (r.planeGroup.position.y > 150) r.planeGroup.position.y = 150;
-  r.planeGroup.position.x = Math.max(-150, Math.min(150, r.planeGroup.position.x));
-  r.planeGroup.position.z = Math.max(-150, Math.min(150, r.planeGroup.position.z));
+  r.planeGroup.position.x = Math.max(-190, Math.min(190, r.planeGroup.position.x));
+  r.planeGroup.position.z = Math.max(-190, Math.min(190, r.planeGroup.position.z));
 
   // ── Exit plane ──
   if (gs.keys['KeyF'] && r.planeGroup.position.y < GROUND_Y + .3 && gs.planeSpeed < .1) {
@@ -276,13 +308,11 @@ function updateCamera() {
   if (gs.planeMode) {
     const bd = 14, ad = 4;
     const pitch = gs.planePitchAngle;
-    // Camera sits behind and above, following both yaw and pitch
     const pcx = r.planeGroup.position.x - Math.sin(gs.planeYawAngle) * Math.cos(pitch) * bd;
     let pcy = r.planeGroup.position.y + ad - Math.sin(pitch) * bd * .5;
     const pcz = r.planeGroup.position.z - Math.cos(gs.planeYawAngle) * Math.cos(pitch) * bd;
     if (pcy < 2) pcy = 2;
     r.camera.position.lerp(new THREE.Vector3(pcx, pcy, pcz), .08);
-    // Look ahead of the plane, not at it — so view matches flight direction
     const lookY = r.planeGroup.position.y + Math.sin(pitch) * 3;
     const lookX = r.planeGroup.position.x + Math.sin(gs.planeYawAngle) * 4;
     const lookZ = r.planeGroup.position.z + Math.cos(gs.planeYawAngle) * 4;
@@ -325,12 +355,10 @@ function updateNPCs() {
         g.position.x = cx; g.position.z = cz;
         g.rotation.y = Math.atan2(tx - npc.startX, tz - npc.startZ);
         const sw = Math.sin(gs.t * 5 + ph) * .4;
-        g.traverse((c: THREE.Object3D) => {
-          if (c.name === 'leftLeg') c.rotation.x = sw;
-          if (c.name === 'rightLeg') c.rotation.x = -sw;
-          if (c.name === 'leftArm') c.rotation.x = -sw * .6;
-          if (c.name === 'rightArm') c.rotation.x = sw * .6;
-        });
+        if (npc.ll) npc.ll.rotation.x = sw;
+        if (npc.rl) npc.rl.rotation.x = -sw;
+        if (npc.la) npc.la.rotation.x = -sw * .6;
+        if (npc.ra) npc.ra.rotation.x = sw * .6;
         if (npc.doorPhase > .85 && !npc.atDoor) {
           npc.atDoor = true;
           gs.doorTarget = 1;
@@ -349,12 +377,10 @@ function updateNPCs() {
       g.position.z = npc.startZ + Math.sin(angle) * npc.walkRadius;
       g.rotation.y = -angle + Math.PI / 2;
       const swing = Math.sin(gs.t * spd * 4 + ph) * .4;
-      g.traverse((c: THREE.Object3D) => {
-        if (c.name === 'leftLeg') c.rotation.x = swing;
-        if (c.name === 'rightLeg') c.rotation.x = -swing;
-        if (c.name === 'leftArm') c.rotation.x = -swing * .6;
-        if (c.name === 'rightArm') c.rotation.x = swing * .6;
-      });
+      if (npc.ll) npc.ll.rotation.x = swing;
+      if (npc.rl) npc.rl.rotation.x = -swing;
+      if (npc.la) npc.la.rotation.x = -swing * .6;
+      if (npc.ra) npc.ra.rotation.x = swing * .6;
       g.position.y = Math.abs(Math.sin(gs.t * spd * 4 + ph)) * .04;
     }
   });
@@ -366,12 +392,10 @@ function updateClocks() {
   const ha = -((h + m / 60) / 12) * Math.PI * 2;
   const ma = -((m + s / 60) / 60) * Math.PI * 2;
   const sa = -((s + ms / 1000) / 60) * Math.PI * 2;
-  r.clockGroups.forEach(cg => {
-    cg.traverse((c: THREE.Object3D) => {
-      if (c.name === 'hourHand') c.rotation.z = ha;
-      if (c.name === 'minuteHand') c.rotation.z = ma;
-      if (c.name === 'secondHand') c.rotation.z = sa;
-    });
+  clockHands.forEach(ch => {
+    ch.h.rotation.z = ha;
+    ch.m.rotation.z = ma;
+    ch.s.rotation.z = sa;
   });
 }
 
@@ -385,18 +409,17 @@ function animate() {
   updateDoor();
   updateNPCs();
   updateClocks();
+  updateVehicles(r.vehicleList, gs.t);
+  updateFarm(r.farmData, gs.t);
 
-  r.T.traverse((c: THREE.Object3D) => {
-    if (c.name === 'flag') c.rotation.y = Math.sin(gs.t * 4) * .2;
+  // Animate cached objects directly (no traverse)
+  if (flagObj) flagObj.rotation.y = Math.sin(gs.t * 4) * .2;
+  clouds.forEach(c => {
+    c.position.x += Math.sin(gs.t * .5 + c.position.z * .01) * .012;
+    c.position.z += Math.cos(gs.t * .3) * .008;
   });
-  r.scene.traverse((c: THREE.Object3D) => {
-    if (c.name === 'cloud') {
-      c.position.x += Math.sin(gs.t * .5 + c.position.z * .01) * .012;
-      c.position.z += Math.cos(gs.t * .3) * .008;
-    }
-    if (c.name === 'water' && (c as THREE.Mesh).material) {
-      ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).opacity = .5 + Math.sin(gs.t * 3) * .1;
-    }
+  waterMeshes.forEach(w => {
+    (w.material as THREE.MeshStandardMaterial).opacity = .5 + Math.sin(gs.t * 3) * .1;
   });
   r.beacon.intensity = 10 + Math.sin(gs.t * 2) * 4;
 

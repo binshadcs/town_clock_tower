@@ -6,8 +6,8 @@ import {
 } from './materials';
 
 export function createEnvironment(scene: THREE.Scene) {
-  // Ground
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), matGrass);
+  // Ground (expanded for city)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), matGrass);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -43,13 +43,14 @@ export function createEnvironment(scene: THREE.Scene) {
     cr.scale.y = .8;
     scene.add(cr);
   }
-  makeTree(-20, 12, 14, 4.5); makeTree(22, 8, 12, 4); makeTree(-17, -14, 16, 5);
-  makeTree(24, -12, 13, 4); makeTree(-28, -2, 10, 3.5); makeTree(28, 18, 11, 3.8);
-  makeTree(-25, 20, 13, 4.2); makeTree(25, -20, 15, 4.8); makeTree(-10, -25, 12, 3.8);
-  makeTree(10, -25, 14, 4.5); makeTree(0, -28, 11, 3.5);
-  makeRoundTree(-18, -22, 8, 3); makeRoundTree(18, -22, 9, 3.5);
-  makeRoundTree(-26, 12, 7, 2.8); makeRoundTree(26, 12, 8, 3.2);
-  makeRoundTree(-15, 25, 9, 3); makeRoundTree(15, 25, 7, 2.5);
+  // Trees (cleared from road paths, city adds more street trees)
+  makeTree(-10, 12, 14, 4.5); makeTree(12, 8, 12, 4); makeTree(-12, -12, 16, 5);
+  makeTree(-28, -2, 10, 3.5); makeTree(12, -12, 11, 3.8);
+  makeTree(-10, -8, 12, 3.8);
+  makeTree(10, -8, 14, 4.5); makeTree(0, -12, 11, 3.5);
+  makeRoundTree(-12, -8, 8, 3); makeRoundTree(12, -10, 9, 3.5);
+  makeRoundTree(-15, 6, 7, 2.8);
+  makeRoundTree(-8, 35, 9, 3); makeRoundTree(8, 35, 7, 2.5);
 
   // Bushes
   function makeBush(x: number, z: number, s: number) {
@@ -98,7 +99,7 @@ export function createEnvironment(scene: THREE.Scene) {
   }
   makeLamp(-6, 14); makeLamp(6, 14); makeLamp(-10, 22); makeLamp(10, 22); makeLamp(0, -16);
 
-  // Fence
+  // Tower garden fence (small decorative fence around the tower garden only)
   function makeFence(x1: number, z1: number, x2: number, z2: number) {
     const dx = x2 - x1, dz = z2 - z1;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -116,8 +117,8 @@ export function createEnvironment(scene: THREE.Scene) {
     const r2 = new THREE.Mesh(new THREE.BoxGeometry(len, .04, .04), matIron);
     r2.position.set((x1 + x2) / 2, 1.1, (z1 + z2) / 2); r2.rotation.y = ang; scene.add(r2);
   }
-  makeFence(-28, 32, 28, 32); makeFence(-28, -32, 28, -32);
-  makeFence(-28, 32, -28, -32); makeFence(28, 32, 28, -32);
+  // Just around the tower garden area
+  makeFence(-13, 32, 13, 32); makeFence(-13, 13, 13, 13);
 
   // Fountain
   const fX = 0, fZ = 22;

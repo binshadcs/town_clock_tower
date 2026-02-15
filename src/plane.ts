@@ -273,7 +273,7 @@ export function createPlane(scene: THREE.Scene): THREE.Group {
   addBox(.12, .16, .16, matWheel, 0, -.7, .8, inner);
   addBox(.1, .12, .12, matWheel, -1.5, -.6, 0, inner);
 
-  planeGroup.position.set(35, .8, 0);
+  planeGroup.position.set(65, .8, -86);
   planeGroup.traverse((c: THREE.Object3D) => { c.castShadow = true; });
   scene.add(planeGroup);
 
